@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#5E7E0C">
+<title>Fiby Dog · Pide y recibe por WhatsApp</title>
+<!-- Motor 593IA config-driven · WDB sobre Jelou. Forkeado del demo Vienesa.
+     TODO lo del cliente vive en el objeto CONFIG (abajo). Para una marca nueva: edita CONFIG, nada más.
+     Módulos: reservas+agendamiento · tiempos estimados · pickup · domicilios · post venta. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --brand:#D8401E; --brand-dark:#B23416; --brand-deep:#7A2410; --brand-lite:#f0563a;
+    --wa-head:#075E54; --wa-bg:#ECE5DD;
+    --cream:#FFF6E9; --gold:#F08A1E;
+    --in:#fff; --out:#DCF8C6; --txt:#1F2C34; --meta:#667781; --accent:#C24A1E;
+    --ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --pad: clamp(16px,5vw,28px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font-family:"Plus Jakarta Sans",sans-serif;background:#0d0a09;color:var(--txt);
+    overflow-x:hidden;min-height:100vh;min-height:100dvh}
+  .app{position:relative;width:100%;max-width:480px;margin:0 auto;
+    height:100vh;height:100dvh;overflow:hidden;background:var(--wa-bg);box-shadow:0 0 50px rgba(0,0,0,.4)}
+  .screen{position:absolute;inset:0}
+
+  #splash{z-index:40;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    background:radial-gradient(130% 80% at 50% -8%,var(--brand-lite) 0%,var(--brand) 42%,var(--brand-deep) 100%);
+    color:var(--cream);transition:opacity .45s,transform .45s}
+  #splash.hide{opacity:0;transform:translateY(-10px);pointer-events:none}
+  .s-inner{min-height:100%;display:flex;flex-direction:column;justify-content:center;
+    padding:calc(env(safe-area-inset-top) + clamp(34px,7vh,56px)) var(--pad) calc(env(safe-area-inset-bottom) + 22px)}
+  .partner{text-align:center;font-size:clamp(9px,2.6vw,11px);letter-spacing:.2em;
+    color:rgba(255,246,233,.6);text-transform:uppercase;margin-bottom:auto;padding-bottom:14px}
+  .partner b{color:#fff}
+  .mark{font-size:clamp(38px,10vw,50px);text-align:center;line-height:1}
+  .brand{font-family:"Plus Jakarta Sans",sans-serif;font-weight:800;font-size:clamp(44px,14vw,64px);line-height:1;
+    text-align:center;letter-spacing:-.02em;margin-top:2px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.2)}
+  .brand .acc{color:var(--gold)}
+  .tagline{text-align:center;font-size:clamp(13px,3.6vw,15px);color:rgba(255,246,233,.96);
+    margin:clamp(10px,3vw,14px) 0 3px;line-height:1.5}
+  .sub{text-align:center;font-size:clamp(11px,3vw,12px);color:rgba(255,246,233,.7);
+    margin-bottom:clamp(16px,4vw,22px);letter-spacing:.02em}
+  .chips{display:flex;flex-direction:column;gap:clamp(7px,2vw,9px);margin-bottom:clamp(16px,4vw,22px)}
+  .chip{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.13);
+    border:1px solid rgba(255,246,233,.2);border-radius:14px;padding:clamp(9px,2.6vw,12px) 14px}
+  .chip .ic{font-size:clamp(17px,5vw,20px);width:26px;text-align:center;flex:0 0 26px}
+  .chip b{display:block;font-size:clamp(12.5px,3.4vw,13.5px);font-weight:600;color:#fff}
+  .chip span{font-size:clamp(10.5px,3vw,11.5px);color:rgba(255,246,233,.82);line-height:1.35}
+  .loc-q{text-align:center;font-size:clamp(11px,3vw,12px);color:rgba(255,246,233,.78);margin-bottom:10px}
+  .start{width:100%;background:var(--gold);color:#5a2a00;border:none;border-radius:15px;
+    padding:clamp(14px,4vw,17px);font-family:inherit;font-size:clamp(15px,4.2vw,16px);font-weight:800;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;transition:transform .12s}
+  .start:active{transform:scale(.98)}
+  .credit{text-align:center;font-size:clamp(9.5px,2.6vw,10.5px);color:rgba(255,246,233,.6);margin-top:14px}
+
+  #chat{z-index:10;display:flex;flex-direction:column;font-family:var(--ui)}
+  .head{flex:0 0 auto;background:var(--wa-head);color:#fff;display:flex;align-items:center;gap:11px;
+    padding:11px 13px;padding-top:calc(env(safe-area-inset-top) + 11px)}
+  .av{width:38px;height:38px;border-radius:50%;background:var(--brand);display:flex;align-items:center;
+    justify-content:center;font-family:"Plus Jakarta Sans",sans-serif;font-weight:800;font-size:17px;color:#fff;flex:0 0 38px;overflow:hidden}
+  .av img{width:100%;height:100%;object-fit:cover}
+  .hname{font-size:clamp(15px,4vw,16px);font-weight:600;line-height:1.15;display:flex;align-items:center;gap:5px}
+  .hname .vf{color:#7fd0c2;font-size:13px}
+  .hsub{font-size:11.5px;color:#bfe0d8}
+  .hbtn{background:none;border:none;color:#cfe9e2;font-size:22px;cursor:pointer;padding:2px 4px;line-height:1}
+  .body{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:13px 11px 14px;
+    display:flex;flex-direction:column;gap:8px;background:var(--wa-bg)}
+  .body::-webkit-scrollbar{width:0}
+  .day{align-self:center;background:#d8efd3;color:#43705f;font-size:11.5px;padding:4px 12px;border-radius:9px;margin-bottom:2px}
+  .day.big{background:#fde0de;color:var(--brand-dark);font-weight:700;letter-spacing:.04em}
+  .msg{display:flex;max-width:86%;animation:pop .24s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .msg.out{align-self:flex-end}.msg.in{align-self:flex-start}
+  .bub{padding:8px 11px;border-radius:11px;font-size:clamp(14px,3.8vw,15px);line-height:1.45;color:var(--txt);
+    word-wrap:break-word;box-shadow:0 1px .5px rgba(0,0,0,.06)}
+  .in .bub{background:var(--in);border-top-left-radius:3px}
+  .out .bub{background:var(--out);border-top-right-radius:3px}
+  .sender{font-size:12px;font-weight:600;color:var(--brand-dark);margin-bottom:2px;display:block}
+  .opts{display:flex;flex-direction:column;gap:6px;margin:2px 0 4px;align-self:stretch}
+  .opt{background:#fff;color:var(--accent);border:none;border-radius:10px;padding:11px;
+    font-size:clamp(14px,3.8vw,15px);font-weight:600;cursor:pointer;font-family:var(--ui);box-shadow:0 1px .5px rgba(0,0,0,.06)}
+  .opt:active{transform:scale(.985)}
+
+  .voice{display:flex;align-items:center;gap:10px;min-width:200px}
+  .vplay{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:flex;
+    align-items:center;justify-content:center;font-size:15px;flex:0 0 34px;cursor:pointer}
+  .vwave{flex:1;height:24px;display:flex;align-items:center;gap:2px;overflow:hidden}
+  .vwave i{flex:1;background:#9fc2b8;border-radius:2px;min-width:2px}
+  .vmeta{font-size:10.5px;color:#5b7b73;margin-top:3px;display:flex;align-items:center;gap:5px}
+
+  .pill{align-self:center;font-size:clamp(11.5px,3.2vw,12.5px);padding:6px 13px;border-radius:10px;
+    display:flex;align-items:center;gap:7px;margin:2px 0;text-align:center;max-width:92%}
+  .pill.stat{background:#fff;color:#43705f;box-shadow:0 1px .5px rgba(0,0,0,.06)}
+  .pill.ok{background:#cdeccf;color:#236b3f;font-weight:600}
+  .pill.alert{background:#ffeccb;color:#8a5a00;font-weight:700}
+  .pill.eta{background:#fff2e6;color:#9a4a00;font-weight:700;border:1px solid #f3c89a}
+
+  .card{background:#fff;border-radius:12px;border-top-left-radius:3px;
+    padding:13px 14px;box-shadow:0 1px .5px rgba(0,0,0,.07);align-self:flex-start;width:min(330px,92%)}
+  .card-h{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--brand-dark);font-size:13.5px;margin-bottom:8px}
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:13.5px;color:var(--txt)}
+  .kv .l{color:var(--meta)} .kv .v{font-weight:600;text-align:right}
+  .resv-code{font-family:"Plus Jakarta Sans";font-size:22px;font-weight:800;letter-spacing:.06em;color:var(--brand);margin:6px 0 2px}
+
+  .track-h{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--brand-dark);font-size:13.5px;margin-bottom:8px}
+  .tstep{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:13px;color:var(--meta)}
+  .tstep.on{color:var(--txt);font-weight:600}
+  .tdot{width:10px;height:10px;border-radius:50%;background:#d5d2c8;flex:0 0 10px}
+  .tstep.on .tdot{background:var(--accent)}
+
+  .pts-top{display:flex;align-items:center;gap:8px;color:var(--brand-dark);font-weight:700;font-size:13.5px}
+  .pts-num{font-family:"Plus Jakarta Sans",sans-serif;font-size:28px;font-weight:800;color:var(--txt);margin:6px 0 4px}
+  .pts-lvl{font-size:12px;color:#c8650a;font-weight:700;margin-bottom:8px}
+  .pts-bar{height:9px;background:#ece9e1;border-radius:6px;overflow:hidden}
+  .pts-fill{height:100%;background:linear-gradient(90deg,var(--brand),var(--gold));width:0;transition:width 1s ease}
+  .pts-note{font-size:12px;color:var(--meta);margin-top:9px}
+  .pts-saldo{display:inline-block;background:#fff2e6;border:1px solid #f3c89a;border-radius:9px;padding:5px 10px;font-size:12.5px;color:#9a4a00;font-weight:700;margin-top:10px}
+
+  .ret{text-align:center}
+  .ret-h{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--brand-dark);font-size:13.5px;margin-bottom:10px;justify-content:center}
+  .ret-qr{width:142px;height:142px;margin:0 auto 10px;border-radius:14px;padding:9px;background:#fff;border:1px solid #eee;
+    display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);gap:3px}
+  .ret-qr i{background:var(--txt);border-radius:2px}
+  .ret-qr i.o{background:transparent}
+  .ret-code{font-family:"Plus Jakarta Sans",sans-serif;font-size:23px;font-weight:800;letter-spacing:.08em;color:var(--brand)}
+  .ret-note{font-size:11.5px;color:var(--meta);margin-top:6px;line-height:1.4}
+
+  .courier{display:flex;align-items:center;gap:12px}
+  .cour-av{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#ffd56b,var(--gold));
+    display:flex;align-items:center;justify-content:center;font-size:24px;flex:0 0 46px}
+  .cour-info{flex:1;min-width:0}
+  .cour-info b{display:block;font-size:14px;color:var(--txt);font-weight:700;line-height:1.2}
+  .cour-info span{font-size:11.5px;color:var(--meta);display:block;line-height:1.35}
+  .cour-eta{flex:0 0 auto;text-align:center}
+  .cour-eta b{display:block;font-family:"Plus Jakarta Sans",sans-serif;font-size:20px;font-weight:800;color:var(--brand-dark);line-height:1}
+  .cour-eta span{font-size:9.5px;color:var(--meta);text-transform:uppercase;letter-spacing:.04em}
+
+  .locshare{display:flex;align-items:center;gap:10px;min-width:190px}
+  .locshare .pin{font-size:22px}
+  .locshare b{display:block;font-size:13px;color:var(--txt);font-weight:600}
+  .locshare span{font-size:11px;color:var(--meta)}
+  .store{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f2f0e9}
+  .store:last-child{border-bottom:none}
+  .st-ic{font-size:22px;flex:0 0 26px;text-align:center}
+  .st-info{flex:1;min-width:0}
+  .st-info b{display:block;font-size:13px;color:var(--txt);font-weight:600;line-height:1.25}
+  .st-info span{font-size:11px;color:var(--meta);display:block;line-height:1.3}
+  .st-dist{color:var(--accent)!important;font-weight:600}
+  .near{display:inline-block;background:var(--gold);color:#4a2b00;font-size:9px;font-weight:800;padding:1px 6px;border-radius:6px;text-transform:uppercase;letter-spacing:.04em;vertical-align:middle}
+  .st-go{flex:0 0 auto;background:var(--accent);color:#fff;border:none;border-radius:9px;padding:8px 12px;font-size:12.5px;font-weight:700;font-family:var(--ui);cursor:pointer}
+  .st-go:active{transform:scale(.96)}
+  .mapmini{position:relative;height:130px;border-radius:12px;overflow:hidden;margin-top:4px;
+    background:linear-gradient(135deg,#dfe7e2,#eef2ee);border:1px solid #e0e4e0}
+  .mapmini::before{content:"";position:absolute;inset:0;
+    background:repeating-linear-gradient(90deg,transparent 0 26px,#cdd6d0 26px 27.5px),
+      repeating-linear-gradient(0deg,transparent 0 26px,#cdd6d0 26px 27.5px)}
+  .mapmini .road{position:absolute;left:-10%;right:-10%;top:54%;height:11px;background:#fff;transform:rotate(-8deg);box-shadow:0 0 0 1px #d4ddd6}
+  .mapmini .home{position:absolute;right:9%;top:30%;font-size:26px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
+  .mapmini .rider{position:absolute;left:8%;top:62%;font-size:27px;transition:left 1.6s linear,top 1.6s linear;filter:drop-shadow(0 3px 3px rgba(0,0,0,.28));z-index:2}
+  .mapmini .mlabel{position:absolute;left:8px;bottom:8px;background:#fff;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:600;color:var(--txt);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+
+  .typing{align-self:flex-start;background:#fff;border-radius:11px;border-top-left-radius:3px;
+    padding:11px 13px;display:flex;gap:5px;box-shadow:0 1px .5px rgba(0,0,0,.06)}
+  .dot{width:7px;height:7px;border-radius:50%;background:#b3bcb5;animation:bl 1.3s infinite}
+  .dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+  @keyframes bl{0%,60%,100%{opacity:.35}30%{opacity:1}}
+
+  .ctx{flex:0 0 auto;background:#3a1208;color:#f6d9cb;border-top:1px solid rgba(255,255,255,.06)}
+  .ctx-bar{display:flex;align-items:center;gap:8px;padding:8px 14px;cursor:pointer;font-size:11.5px;
+    letter-spacing:.12em;text-transform:uppercase;color:#f0a98c}
+  .ctx-bar .tog{margin-left:auto;font-size:15px}
+  .ctx-body{max-height:0;overflow:hidden;transition:max-height .3s ease}
+  .ctx.open .ctx-body{max-height:90px}
+  .ctx-in{padding:0 14px 11px;display:flex;align-items:center;gap:11px}
+  .ctx-step{font-family:"Plus Jakarta Sans",sans-serif;font-size:20px;font-weight:800;color:var(--gold);flex:0 0 auto}
+  .ctx-tx b{display:block;font-size:13px;color:#fff0e9;font-weight:600}
+  .ctx-tx span{font-size:11px;color:#d79a82}
+
+  .composer{flex:0 0 auto;display:flex;align-items:center;gap:9px;padding:9px 11px;
+    padding-bottom:calc(env(safe-area-inset-bottom) + 9px);background:#f0f0f0}
+  .cin{flex:1;background:#fff;border-radius:20px;padding:10px 14px;font-size:13px;color:#9aa39d}
+  .cmic{width:40px;height:40px;border-radius:50%;background:var(--wa-head);color:#fff;display:flex;
+    align-items:center;justify-content:center;font-size:18px;flex:0 0 40px}
+
+  .sheet-wrap{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.45);
+    display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .3s}
+  .sheet-wrap.up{opacity:1;pointer-events:auto}
+  .sheet{width:100%;max-height:94%;display:flex;flex-direction:column;
+    background:#fff;border-radius:20px 20px 0 0;transform:translateY(100%);transition:transform .38s cubic-bezier(.2,.8,.2,1);overflow:hidden}
+  .sheet-wrap.up .sheet{transform:translateY(0)}
+  .sh-top{padding:14px var(--pad) 0;flex:0 0 auto}
+  .sh-scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px var(--pad) 10px;flex:1 1 auto}
+  .sh-foot{flex:0 0 auto;padding:12px var(--pad) calc(env(safe-area-inset-bottom) + 16px);border-top:1px solid #f0eee7;background:#fff}
+  .sh-grip{width:38px;height:4px;border-radius:3px;background:#d8d6cf;margin:0 auto 12px}
+  .sh-h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--brand-dark)}
+  .sh-h .x{margin-left:auto;background:none;border:none;font-size:20px;color:#9aa39d;cursor:pointer}
+  .sh-sub{font-size:11.5px;color:var(--meta);margin:3px 0 10px}
+  .cat{font-family:"Plus Jakarta Sans",sans-serif;font-size:14px;font-weight:800;color:var(--brand);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.03em}
+  .cat:first-child{margin-top:2px}
+  .item{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid #f2f0e9}
+  .item .em{font-size:26px;flex:0 0 30px;text-align:center}
+  .item .info{flex:1;min-width:0}
+  .item .info b{display:block;font-size:13px;color:var(--txt);font-weight:600;line-height:1.2}
+  .item .info span{font-size:11.5px;color:var(--meta);display:block;line-height:1.3}
+  .item .pr{font-size:13px;color:var(--accent);font-weight:700;margin-top:2px}
+  .stepper{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+  .stepper button{width:30px;height:30px;border-radius:50%;border:1.5px solid #e0ded6;background:#fff;
+    color:var(--accent);font-size:18px;line-height:1;cursor:pointer;font-family:var(--ui);display:flex;align-items:center;justify-content:center}
+  .stepper button:active{transform:scale(.92)}
+  .stepper .q{min-width:16px;text-align:center;font-weight:700;font-size:14px}
+  .crow{display:flex;justify-content:space-between;gap:14px;padding:3px 0;font-size:13.5px;color:var(--txt)}
+  .crow.muted{color:var(--meta)}
+  .crow.tot{border-top:1px solid #f0eee7;margin-top:6px;padding-top:8px;font-weight:700;font-size:15px}
+  .slots{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+  .slot{flex:1 1 28%;min-width:74px;border:1.5px solid #e7e5dd;border-radius:12px;padding:10px 6px;text-align:center;cursor:pointer;transition:.15s;background:#fff;font-size:13px;color:var(--txt);font-weight:700}
+  .slot.sel{border-color:var(--accent);background:#fdeee6}
+  .slot span{display:block;font-size:10px;color:var(--meta);font-weight:500;margin-top:2px}
+  .pmeths{display:flex;gap:8px;margin-top:6px}
+  .pm{flex:1;border:1.5px solid #e7e5dd;border-radius:12px;padding:11px 6px;text-align:center;cursor:pointer;transition:.15s;background:#fff}
+  .pm.sel{border-color:var(--accent);background:#fdeee6}
+  .pm .em{font-size:22px}
+  .pm b{display:block;font-size:11.5px;color:var(--txt);margin-top:4px;font-weight:600}
+  .bigbtn{width:100%;background:var(--accent);color:#fff;border:none;border-radius:13px;
+    padding:15px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;
+    display:flex;align-items:center;justify-content:center;gap:8px}
+  .bigbtn:active{transform:scale(.985)}
+  .bigbtn:disabled{opacity:.45}
+  .note{font-size:10.5px;color:#9aa39d;text-align:center;margin-top:9px}
+  .gw-top{display:flex;align-items:center;gap:8px;background:#efeee9;border-radius:11px;
+    padding:8px 12px;font-size:11.5px;color:#7a786f;margin-bottom:16px}
+  .gw-brand{display:flex;align-items:center;justify-content:center;gap:9px;font-weight:700;font-size:18px;margin-bottom:4px}
+  .gw-amt{text-align:center;font-family:"Plus Jakarta Sans",sans-serif;font-size:32px;font-weight:800;color:var(--txt);margin:6px 0 2px}
+  .gw-for{text-align:center;font-size:12px;color:var(--meta);margin-bottom:18px}
+  .qr{width:150px;height:150px;margin:0 auto 12px;border-radius:14px;padding:10px;background:#fff;border:1px solid #eee;
+    display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);gap:3px}
+  .qr i{background:var(--txt);border-radius:2px}
+  .qr i.o{background:transparent}
+  .pf{margin-bottom:11px}
+  .pf label{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--meta);margin-bottom:5px}
+  .pf input{width:100%;border:1.5px solid #e0ded6;border-radius:11px;padding:12px 13px;font-size:15px;font-family:var(--ui);color:var(--txt);background:#fff;outline:none;transition:border-color .15s;-webkit-appearance:none}
+  .pf input:focus{border-color:var(--accent)}
+  .pf-row{display:flex;gap:10px}
+  .pf-row .pf{flex:1}
+  .card-num-wrap{position:relative}
+  .card-num-wrap input{padding-right:96px}
+  .card-brand{position:absolute;right:13px;bottom:13px;font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.04em}
+  .otp-in{text-align:center;font-size:24px!important;font-weight:800;letter-spacing:.45em;padding-left:.45em!important}
+  .spin{width:30px;height:30px;border:3px solid #e3e1d8;border-top-color:var(--accent);border-radius:50%;
+    margin:18px auto;animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .gw-wait{text-align:center;font-size:13px;color:var(--meta)}
+
+  #owner .sheet{background:linear-gradient(180deg,var(--brand),var(--brand-deep));color:var(--cream)}
+  #owner .sh-grip{background:rgba(255,246,233,.3)}
+  #owner h3{font-family:"Plus Jakarta Sans",sans-serif;font-weight:800;font-size:18px;margin:2px 0 3px;display:flex;align-items:center;gap:9px;color:#fff}
+  #owner .lead{font-size:12.5px;color:rgba(255,246,233,.8);margin:0 0 14px}
+  .od{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,246,233,.15);font-size:13.5px}
+  .od .l{color:rgba(255,246,233,.75)}.od .v{font-weight:600;text-align:right}.od .v.good{color:#ffe1b0}
+  .punch{background:rgba(240,138,30,.18);border:1px solid rgba(240,138,30,.55);border-radius:13px;
+    padding:13px;margin-top:15px;font-size:13.5px;line-height:1.5}
+  .punch b{color:var(--gold)}
+  .reset{width:100%;background:transparent;border:1.5px solid rgba(255,246,233,.4);color:var(--cream);
+    border-radius:13px;padding:13px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;
+    margin-top:15px;display:flex;align-items:center;justify-content:center;gap:8px}
+
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="screen" id="splash">
+    <div class="s-inner">
+      <div class="partner">WDB &nbsp;·&nbsp; <b>593IA</b> Platform</div>
+      <div class="mark" id="spMark">🔥</div>
+      <div class="brand" id="spBrand"></div>
+      <div class="tagline" id="spTag"></div>
+      <div class="sub" id="spSub"></div>
+      <div class="chips" id="spChips"></div>
+      <div class="loc-q" id="spLoc"></div>
+      <button class="start" id="startBtn">Iniciar demo <span>▶</span></button>
+      <div class="credit" id="spCredit"></div>
+    </div>
+  </div>
+
+  <div class="screen" id="chat" style="display:none">
+    <div class="head">
+      <button class="hbtn" aria-label="Atrás">‹</button>
+      <div class="av" id="hav"></div>
+      <div style="flex:1">
+        <div class="hname" id="hname"></div>
+        <div class="hsub" id="hsub">en línea</div>
+      </div>
+      <button class="hbtn" id="resetTop" aria-label="Reiniciar">↻</button>
+    </div>
+    <div class="body" id="body"><div class="day">HOY</div></div>
+    <div class="ctx" id="ctx">
+      <div class="ctx-bar" id="ctxBar">⚡ Contexto 593IA <span class="tog" id="ctxTog">▾</span></div>
+      <div class="ctx-body"><div class="ctx-in"><div class="ctx-step" id="ctxNum">0</div>
+        <div class="ctx-tx"><b id="ctxTitle">Esperando inicio</b><span id="ctxSub">El motor 593IA está listo</span></div></div></div>
+    </div>
+    <div class="composer">
+      <div class="cin">Escribe un mensaje</div>
+      <div class="cmic">🎤</div>
+    </div>
+  </div>
+
+  <div class="sheet-wrap" id="flowSheet"><div class="sheet" id="flowSheetInner"></div></div>
+  <div class="sheet-wrap" id="paySheet"><div class="sheet" id="paySheetInner"></div></div>
+  <div class="sheet-wrap" id="owner"><div class="sheet">
+    <div class="sh-top"><div class="sh-grip"></div></div>
+    <div class="sh-scroll">
+      <h3 id="ownerTitle"></h3>
+      <p class="lead" id="ownerLead"></p>
+      <div id="ownerData"></div>
+      <div class="punch" id="ownerPunch"></div>
+      <button class="reset" id="resetBtn">↻ Reiniciar demo</button>
+    </div>
+  </div></div>
+
+</div>
+
+<script>
+(function(){
+/* ============================================================
+   CONFIG — TODO lo del cliente vive aquí. Marca nueva = editar esto.
+   ============================================================ */
+var CONFIG = {
+  brand:        "Fiby Dog",
+  brandAccent:  "Dog",
+  initial:      "F",
+  logo:         "",
+  emoji:        "\ud83c\udf2d",
+  colors:       { brand:"#7CA80F", brandDark:"#5E7E0C", brandDeep:"#3E5408", brandLite:"#A6C72A", gold:"#F0A82A", accent:"#E0249C" },
+  tagline:      "El hot dog ma\u0301s cla\u0301sico \ud83c\udf2d<br>Pide, paga y rec\u00edbelo por WhatsApp.",
+  sub:          "Reservas \u00b7 Pickup \u00b7 Domicilio \u00b7 todo en el chat",
+  locQuestion:  "Locales Fiby Dog en Guayaquil \u00b7 te ubicamos el ma\u0301s cercano",
+  credit:       "Demo construido por WDB / 593IA \u00b7 platos y precios referenciales",
+  modules:      { reservas:true, tiempos:true, pickup:true, domicilio:true, postventa:true },
+  locales: [
+    { id:"urdesa",  name:"Fiby Urdesa Central", dir:"Calle Guayacanes y V\u00edctor E. Estrada", dist:"1.1 km", near:true },
+    { id:"buijo",   name:"Fiby HiperMarket Buijo", dir:"HiperMarket Buijo, Samborond\u00f3n", dist:"7.0 km", near:false },
+    { id:"orellana",name:"Fiby Supercines Orellana", dir:"C.C. Plaza Orellana", dist:"4.3 km", near:false },
+  ],
+  addr: { label:"Casa", line:"Urdesa Central, Calle Las Monjas 411", ref:"Edificio azul, depto 3B" },
+  catalog: [
+    { cat:"Hot Dogs", items:[
+      { n:"Fiby Cla\u0301sico",  d:"Con harta cebolla \u2014 el favorito", p:2.50, em:"\ud83c\udf2d" },
+      { n:"Fiby Especial",  d:"Con todo: papitas, queso y salsas", p:3.50, em:"\ud83c\udf2d" },
+      { n:"Ranchero",       d:"Tocino, cheddar y jalape\u00f1o", p:3.90, em:"\ud83c\udf2d" },
+    ]},
+    { cat:"Salchipapas", items:[
+      { n:"Salchipapa cla\u0301sica", d:"Papas + salchicha + salsas", p:4.50, em:"\ud83c\udf5f" },
+      { n:"Salchipapa Fiby",   d:"Con todo, para compartir", p:5.90, em:"\ud83c\udf5f" },
+    ]},
+    { cat:"Combos", items:[
+      { n:"Fiby + Papas Parmesano", d:"La combinacio\u0301n perfecta", p:5.50, em:"\ud83e\uddc0" },
+      { n:"Promo 2x hot dog cla\u0301sico", d:"2 cla\u0301sicos", p:5.00, em:"\ud83c\udf2d" },
+    ]},
+    { cat:"Bebidas", items:[
+      { n:"Cola personal", d:"350 ml", p:1.50, em:"\ud83e\udd64" },
+      { n:"Limonada",      d:"Vaso grande", p:2.00, em:"\ud83c\udf4b" },
+      { n:"Jugo natural",  d:"Maracuya\u0301 / mora", p:2.25, em:"\ud83e\udd64" },
+    ]},
+  ],
+  reco: { n:"Fiby Cla\u0301sico", em:"\ud83c\udf2d" },
+  pay: { gateway:"Datafast", methods:[
+    { id:"tc",    em:"\ud83d\udcb3", label:"Tarjeta" },
+    { id:"deuna", em:"\ud83d\udcf2", label:"DeUna" },
+  ]},
+  card: { holder:"J. CHANG", num:"\u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 4187", brand:"VISA" },
+  envio: 1.99, etaDomicilio:[25,35], etaPickup:[10,15], orderPrefix:"FB",
+  loyalty: { name:"Club Fiby", basePts:30, levels:[
+    { n:"Cliente", min:0 }, { n:"Fiby Lover", min:50 }, { n:"Fiby Gold", min:120 } ],
+    saldoRate:0.10 },
+  reactivation: "Recuerda: hot dog cla\u0301sico <b>2x$5 todos los d\u00edas</b> \ud83c\udf2d",
+  owner: {
+    title:"\ud83c\udfea Lo que gano\u0301 Fiby Dog con este pedido",
+    lead:"La vista del negocio \u2014 la venta que entro\u0301 sola por WhatsApp.",
+    punch:"Cero comisio\u0301n de apps de terceros, cliente registrado para recompra y rese\u00f1a sumada. <b>El canal es de Fiby.</b>",
+  },
+};
+
+/* ============================================================
+   MOTOR (no tocar al cambiar de cliente)
+   ============================================================ */
+var C = CONFIG.colors;
+var R = document.documentElement.style;
+R.setProperty('--brand',C.brand); R.setProperty('--brand-dark',C.brandDark);
+R.setProperty('--brand-deep',C.brandDeep); R.setProperty('--gold',C.gold); R.setProperty('--accent',C.accent);
+R.setProperty('--brand-lite',C.brandLite||C.brand);
+document.querySelector('meta[name=theme-color]').setAttribute('content',C.brandDark);
+
+var allItems=[]; CONFIG.catalog.forEach(function(c){ c.items.forEach(function(it){ allItems.push(it); }); });
+
+// estado de la sesión
+var S = { mode:null, local:null, cart:{}, method:CONFIG.pay.methods[0].id,
+          resv:{}, order:CONFIG.orderPrefix+"-"+(4000+Math.floor(Math.random()*900)),
+          subtotalPaid:0, channel:"", reviewed:false };
+
+// ---- helpers DOM ----
+var body=document.getElementById('body');
+function el(h){var d=document.createElement('div');d.innerHTML=h.trim();return d.firstChild;}
+function down(){requestAnimationFrame(function(){body.scrollTop=body.scrollHeight;});}
+function add(n){body.appendChild(n);down();return n;}
+function clearOpts(){body.querySelectorAll('.opts').forEach(function(n){n.remove();});}
+function inBub(h,s){return el('<div class="msg in"><div class="bub">'+(s?'<span class="sender">'+s+'</span>':'')+h+'</div></div>');}
+function outBub(t){return el('<div class="msg out"><div class="bub">'+t+'</div></div>');}
+function userSay(t){clearOpts();add(outBub(t));}
+function pill(em,tx,cls){return el('<div class="pill '+(cls||'stat')+'"><span>'+em+'</span>'+tx+'</div>');}
+function options(opts){var c=el('<div class="opts"></div>');opts.forEach(function(o){var b=document.createElement('button');b.className='opt';b.innerHTML=o.l;b.onclick=function(){userSay(o.say||stripEmoji(o.l));o.fn();};c.appendChild(b);});add(c);}
+function stripEmoji(s){return s.replace(/<[^>]+>/g,'').trim();}
+function bot(lines,then,delay){var t=add(el('<div class="typing"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>'));setTimeout(function(){t.remove();lines.forEach(function(L){add(inBub(L.html,L.sender));});if(then)then();down();},delay||780);}
+function setStep(n,t,s){document.getElementById('ctxNum').textContent=n;document.getElementById('ctxTitle').textContent=t;document.getElementById('ctxSub').textContent=s;}
+function hsub(t){document.getElementById('hsub').textContent=t;}
+function money(n){return '$'+n.toFixed(2);}
+function fakeQR(cls){var n=49,h='';for(var i=0;i<n;i++){h+='<i class="'+(Math.random()>0.5?'':'o')+'"></i>';}return '<div class="'+cls+'">'+h+'</div>';}
+
+// ---- cart ----
+function cartCount(){var k=0;for(var n in S.cart)k+=S.cart[n];return k;}
+function subtotal(){var s=0;allItems.forEach(function(it){s+=(S.cart[it.n]||0)*it.p;});return s;}
+function shipping(){return S.mode==='domicilio'?CONFIG.envio:0;}
+function total(){return subtotal()+shipping();}
+
+// ============ SPLASH ============
+function paintSplash(){
+  var b=CONFIG.brand, acc=CONFIG.brandAccent;
+  var html=b; if(acc&&b.indexOf(acc)>=0){var i=b.lastIndexOf(acc);html=b.slice(0,i)+'<span class="acc">'+acc+'</span>'+b.slice(i+acc.length);}
+  document.getElementById('spMark').textContent=CONFIG.emoji;
+  document.getElementById('spBrand').innerHTML=html;
+  document.getElementById('spTag').innerHTML=CONFIG.tagline;
+  document.getElementById('spSub').textContent=CONFIG.sub;
+  document.getElementById('spLoc').textContent=CONFIG.locQuestion;
+  document.getElementById('spCredit').textContent=CONFIG.credit;
+  var chips=[
+    ['🎙️','Agente IA transaccional','Pide en nota de voz o texto; lo armamos contigo'],
+    ['📅','Reservas con agendamiento','Mesa lista, sin una sola llamada'],
+    ['💳','Pago in-chat','Tarjeta · DeUna · vía '+CONFIG.pay.gateway],
+    ['🛵','Pickup o domicilio','Retira con QR o recíbelo en casa'],
+  ];
+  document.getElementById('spChips').innerHTML=chips.map(function(c){
+    return '<div class="chip"><span class="ic">'+c[0]+'</span><div><b>'+c[1]+'</b><span>'+c[2]+'</span></div></div>';
+  }).join('');
+  // header
+  var initial=CONFIG.initial||CONFIG.brand[0];
+  document.getElementById('hav').innerHTML = CONFIG.logo? '<img src="'+CONFIG.logo+'" alt="">' : initial;
+  document.getElementById('hname').innerHTML = CONFIG.brand+' <span class="vf">✓</span>';
+  document.getElementById('ownerTitle').innerHTML=CONFIG.owner.title;
+  document.getElementById('ownerLead').textContent=CONFIG.owner.lead;
+}
+
+// ============ START ============
+function startChat(){
+  document.getElementById('splash').classList.add('hide');
+  setTimeout(function(){document.getElementById('splash').style.display='none';},460);
+  document.getElementById('chat').style.display='flex';
+  setStep('1','Sesión iniciada','El cliente abrió el chat de '+CONFIG.brand);
+  hsub('escribiendo…');
+  bot([{html:'¡Hola! 👋 Soy el asistente de <b>'+CONFIG.brand+'</b> '+CONFIG.emoji+'<br>¿Qué hacemos hoy?'}],function(){
+    hsub('en línea'); menuPrincipal();
+  },700);
+}
+function menuPrincipal(){
+  var opts=[];
+  if(CONFIG.modules.reservas)  opts.push({l:'🍽️ Reservar una mesa', fn:flowReservaInicio});
+  if(CONFIG.modules.pickup)    opts.push({l:'🛍️ Pedir para retirar (pickup)', fn:function(){S.mode='pickup';flowPickupInicio();}});
+  if(CONFIG.modules.domicilio) opts.push({l:'🛵 Pedir a domicilio', fn:function(){S.mode='domicilio';flowDomicilioInicio();}});
+  options(opts);
+}
+
+/* ---------- MÓDULO 1: RESERVAS + AGENDAMIENTO ---------- */
+function flowReservaInicio(){
+  S.mode='reserva'; S.channel='Reserva';
+  setStep('2','Reservas','Agendamiento de mesa');
+  bot([{html:'¡Perfecto! Te agendo una mesa. 📅 ¿En qué local?'}],function(){
+    options(CONFIG.locales.map(function(l){
+      return {l:'📍 '+l.name+(l.near?' <span class="near">cercano</span>':''), say:l.name, fn:function(){S.local=l;reservaDia();}};
+    }));
+  });
+}
+function reservaDia(){
+  setStep('2','Reservas','Elige día');
+  bot([{html:'Listo, en <b>'+S.local.name+'</b>. ¿Para qué día?'}],function(){
+    options([
+      {l:'Hoy', fn:function(){S.resv.dia='Hoy';reservaHora();}},
+      {l:'Mañana', fn:function(){S.resv.dia='Mañana';reservaHora();}},
+      {l:'Sábado', fn:function(){S.resv.dia='Sábado';reservaHora();}},
+    ]);
+  });
+}
+function reservaHora(){
+  setStep('3','Reservas','Disponibilidad en tiempo real');
+  add(pill('🔎','Consultando disponibilidad de '+S.local.name+' ('+S.resv.dia+')…','stat'));
+  bot([{html:'Tengo estos horarios libres 👇 elige uno.'}],function(){
+    openSheetHoras();
+  },900);
+}
+function openSheetHoras(){
+  var horas=['13:00','14:00','19:00','20:00','21:00','21:30'];
+  var inner=document.getElementById('flowSheetInner');
+  inner.innerHTML=
+    '<div class="sh-top"><div class="sh-grip"></div>'+
+      '<div class="sh-h">🕒 Horarios · '+S.resv.dia+'<button class="x" id="shClose">✕</button></div>'+
+      '<div class="sh-sub">'+S.local.name+' · disponibilidad en vivo</div></div>'+
+    '<div class="sh-scroll"><div class="slots" id="slotWrap">'+
+      horas.map(function(h){return '<div class="slot" data-h="'+h+'">'+h+'</div>';}).join('')+
+    '</div>'+
+    '<div class="flabel" style="margin-top:16px">¿Cuántas personas?</div>'+
+    '<div class="slots" id="paxWrap">'+[2,4,6,8].map(function(p){return '<div class="slot" data-p="'+p+'">'+p+'<span>personas</span></div>';}).join('')+'</div>'+
+    '</div>'+
+    '<div class="sh-foot"><button class="bigbtn" id="resvGo" disabled>Confirmar reserva</button>'+
+      '<div class="note">Pago no requerido para reservar · se valida con tu WhatsApp</div></div>';
+  openSheet('flowSheet');
+  document.getElementById('shClose').onclick=function(){closeSheet('flowSheet');};
+  var go=document.getElementById('resvGo');
+  function check(){go.disabled=!(S.resv.hora&&S.resv.pax);}
+  inner.querySelectorAll('#slotWrap .slot').forEach(function(s){s.onclick=function(){
+    inner.querySelectorAll('#slotWrap .slot').forEach(function(x){x.classList.remove('sel');});
+    s.classList.add('sel');S.resv.hora=s.getAttribute('data-h');check();};});
+  inner.querySelectorAll('#paxWrap .slot').forEach(function(s){s.onclick=function(){
+    inner.querySelectorAll('#paxWrap .slot').forEach(function(x){x.classList.remove('sel');});
+    s.classList.add('sel');S.resv.pax=s.getAttribute('data-p');check();};});
+  go.onclick=function(){closeSheet('flowSheet');reservaConfirmada();};
+}
+function reservaConfirmada(){
+  userSay(S.resv.dia+' · '+S.resv.hora+' · '+S.resv.pax+' personas');
+  setStep('4','Reservas','Reserva registrada');
+  var code='R'+(100+Math.floor(Math.random()*899));
+  bot([{html:'¡Mesa confirmada! ✅'}],function(){
+    var card=add(el('<div class="msg in"><div class="card">'+
+      '<div class="card-h">📅 Reserva confirmada</div>'+
+      '<div class="resv-code">'+code+'</div>'+
+      '<div class="kv"><span class="l">Local</span><span class="v">'+S.local.name+'</span></div>'+
+      '<div class="kv"><span class="l">Día / hora</span><span class="v">'+S.resv.dia+' · '+S.resv.hora+'</span></div>'+
+      '<div class="kv"><span class="l">Personas</span><span class="v">'+S.resv.pax+'</span></div>'+
+      '<div class="kv"><span class="l">A nombre de</span><span class="v">'+CONFIG.card.holder+'</span></div>'+
+      '</div></div>'));
+    bot([{html:'Te enviaré un <b>recordatorio 1 hora antes</b> ⏰ y, al llegar, tu mesa estará lista — <b>tiempo de espera estimado: 0 min</b>.'}],function(){
+      add(pill('⏱️','Tiempo estimado al llegar: mesa lista (0 min)','eta'));
+      bot([{html:'¿Quieres ver el menú para ir antojándote, o lo dejamos así?'}],function(){
+        options([
+          {l:'👀 Ver el menú', fn:function(){S.mode='pickup';/*solo navegar*/openMenu(true);}},
+          {l:'Así está perfecto', fn:postVentaReserva},
+        ]);
+      });
+    });
+  });
+}
+function postVentaReserva(){
+  setStep('5','Post venta','Fidelización');
+  bot([{html:'¡Listo! Te esperamos en '+S.local.name+' '+CONFIG.emoji+'<br>Como cliente frecuente, '+CONFIG.reactivation}],function(){
+    S.channel='Reserva';
+    closingButtons();
+  },900);
+}
+
+/* ---------- MÓDULO 3: PICKUP ---------- */
+function flowPickupInicio(){
+  S.channel='Pickup';
+  setStep('2','Pickup','Elige local de retiro');
+  bot([{html:'¡De una! 🛍️ ¿En qué local retiras?'}],function(){
+    options(CONFIG.locales.map(function(l){
+      return {l:'📍 '+l.name+(l.near?' <span class="near">cercano</span>':''), say:l.name, fn:function(){S.local=l;pickupRecomienda();}};
+    }));
+  });
+}
+function pickupRecomienda(){
+  setStep('3','Pickup','Armado de pedido');
+  bot([{html:'Buenísimo, retiras en <b>'+S.local.name+'</b>. ¿Te muestro el menú? Hoy lo más pedido es la <b>'+CONFIG.reco.n+'</b> '+CONFIG.reco.em}],function(){
+    options([{l:'🧺 Ver menú y armar pedido', fn:function(){openMenu(false);}}]);
+  });
+}
+
+/* ---------- MÓDULO 4: DOMICILIO ---------- */
+function flowDomicilioInicio(){
+  S.channel='Domicilio';
+  setStep('2','Domicilio','Confirmar dirección');
+  bot([{html:'¡Perfecto! 🛵 ¿Te lo enviamos a tu dirección guardada?'}],function(){
+    add(el('<div class="msg in"><div class="bub"><div class="locshare"><span class="pin">📍</span><div><b>'+CONFIG.addr.label+' · '+CONFIG.addr.line+'</b><span>'+CONFIG.addr.ref+'</span></div></div></div></div>'));
+    options([
+      {l:'✅ Sí, a esa dirección', fn:domicilioMenu},
+      {l:'📍 Compartir otra ubicación', fn:function(){add(pill('📍','Ubicación recibida · dentro de cobertura ✓','ok'));setTimeout(domicilioMenu,500);}},
+    ]);
+  });
+}
+function domicilioMenu(){
+  setStep('3','Domicilio','Armado de pedido');
+  bot([{html:'¡Estás en cobertura! 🛵 Envío <b>'+money(CONFIG.envio)+'</b>. Arma tu pedido 👇'}],function(){
+    options([{l:'🧺 Ver menú y armar pedido', fn:function(){openMenu(false);}}]);
+  });
+}
+
+/* ---------- MENÚ (sheet compartido pickup/domicilio) ---------- */
+function openMenu(browseOnly){
+  var inner=document.getElementById('flowSheetInner');
+  var cats=CONFIG.catalog.map(function(c){
+    var rows=c.items.map(function(it){
+      var q=S.cart[it.n]||0;
+      return '<div class="item" data-n="'+it.n+'">'+
+        '<div class="em">'+it.em+'</div>'+
+        '<div class="info"><b>'+it.n+'</b><span>'+it.d+'</span><div class="pr">'+money(it.p)+'</div></div>'+
+        '<div class="stepper"><button class="mn">−</button><span class="q">'+q+'</span><button class="pl">+</button></div>'+
+      '</div>';
+    }).join('');
+    return '<div class="cat">'+c.cat+'</div>'+rows;
+  }).join('');
+  inner.innerHTML=
+    '<div class="sh-top"><div class="sh-grip"></div>'+
+      '<div class="sh-h">🧺 Menú '+CONFIG.brand+'<button class="x" id="shClose">✕</button></div>'+
+      '<div class="sh-sub">'+(browseOnly?'Solo explorando — sin pedido':'Toca + para agregar')+'</div></div>'+
+    '<div class="sh-scroll">'+cats+'</div>'+
+    '<div class="sh-foot">'+(browseOnly
+        ? '<button class="bigbtn" id="menuClose2">Cerrar</button>'
+        : '<button class="bigbtn" id="menuGo" disabled>Ver pedido</button><div class="note">Platos y precios referenciales</div>')+
+    '</div>';
+  openSheet('flowSheet');
+  document.getElementById('shClose').onclick=function(){closeSheet('flowSheet');};
+  if(browseOnly){ document.getElementById('menuClose2').onclick=function(){closeSheet('flowSheet');postVentaReserva();}; }
+  var go=document.getElementById('menuGo');
+  function refresh(){ if(go){go.disabled=cartCount()===0; go.textContent='Ver pedido'+(cartCount()? ' ('+cartCount()+')':'');} }
+  inner.querySelectorAll('.item').forEach(function(row){
+    var n=row.getAttribute('data-n'), q=row.querySelector('.q');
+    row.querySelector('.pl').onclick=function(){S.cart[n]=(S.cart[n]||0)+1;q.textContent=S.cart[n];refresh();};
+    row.querySelector('.mn').onclick=function(){S.cart[n]=Math.max(0,(S.cart[n]||0)-1);q.textContent=S.cart[n];refresh();};
+  });
+  refresh();
+  if(go) go.onclick=function(){closeSheet('flowSheet');resumenPedido();};
+}
+function resumenPedido(){
+  var lines=[]; allItems.forEach(function(it){var q=S.cart[it.n]||0;if(q>0)lines.push(q+'× '+it.n);});
+  userSay(lines.join(', '));
+  setStep('3','Resumen','Resumen del pedido');
+  bot([{html:'Anotado 📝 Este es tu pedido:'}],function(){
+    var rows=''; allItems.forEach(function(it){var q=S.cart[it.n]||0;if(q>0)rows+='<div class="crow"><span>'+q+'× '+it.n+'</span><span>'+money(q*it.p)+'</span></div>';});
+    if(S.mode==='domicilio') rows+='<div class="crow muted"><span>Envío</span><span>'+money(shipping())+'</span></div>';
+    rows+='<div class="crow tot"><span>Total</span><span>'+money(total())+'</span></div>';
+    add(el('<div class="msg in"><div class="card">'+rows+'</div></div>'));
+    bot([{html:'¿Confirmamos y pagamos?'}],function(){
+      options([
+        {l:'💳 Pagar '+money(total()), fn:openPay},
+        {l:'➕ Agregar algo más', fn:function(){openMenu(false);}},
+      ]);
+    });
+  });
+}
+
+/* ---------- PAGO IN-CHAT ---------- */
+function openPay(){
+  setStep('4','Pago in-chat','Cobro seguro · '+CONFIG.pay.gateway);
+  var inner=document.getElementById('paySheetInner');
+  inner.innerHTML=
+    '<div class="sh-top"><div class="sh-grip"></div>'+
+      '<div class="sh-h">🔒 Pago seguro<button class="x" id="payClose">✕</button></div></div>'+
+    '<div class="sh-scroll">'+
+      '<div class="gw-top">🔒 Procesado por <b>&nbsp;'+CONFIG.pay.gateway+'</b>&nbsp;· entorno seguro</div>'+
+      '<div class="gw-amt">'+money(total())+'</div>'+
+      '<div class="gw-for">'+CONFIG.brand+' · pedido '+S.order+'</div>'+
+      '<div class="flabel">Forma de pago</div>'+
+      '<div class="pmeths" id="pm">'+CONFIG.pay.methods.map(function(m,i){
+        return '<div class="pm'+(i===0?' sel':'')+'" data-m="'+m.id+'"><div class="em">'+m.em+'</div><b>'+m.label+'</b></div>';
+      }).join('')+'</div>'+
+      '<div id="payForm"></div>'+
+    '</div>'+
+    '<div class="sh-foot"><button class="bigbtn" id="payGo">Pagar '+money(total())+'</button>'+
+      '<div class="note">Demo · no se realiza ningún cobro real</div></div>';
+  openSheet('paySheet');
+  document.getElementById('payClose').onclick=function(){closeSheet('paySheet');};
+  var pmEls=inner.querySelectorAll('.pm');
+  pmEls.forEach(function(p){p.onclick=function(){pmEls.forEach(function(x){x.classList.remove('sel');});p.classList.add('sel');S.method=p.getAttribute('data-m');renderPayForm();};});
+  renderPayForm();
+  document.getElementById('payGo').onclick=processPay;
+}
+function renderPayForm(){
+  var f=document.getElementById('payForm');
+  if(S.method==='deuna'){
+    f.innerHTML='<div class="flabel">Escanea con tu app del banco</div>'+fakeQR('qr')+'<div class="gw-wait">Abre DeUna y escanea para confirmar.</div>';
+  }else{
+    f.innerHTML='<div class="flabel">Tarjeta</div>'+
+      '<div class="pf card-num-wrap"><input value="'+CONFIG.card.num+'" readonly><span class="card-brand">'+CONFIG.card.brand+'</span></div>'+
+      '<div class="pf-row"><div class="pf"><input value="08/28" readonly></div><div class="pf"><input value="•••" readonly></div></div>';
+  }
+}
+function processPay(){
+  closeSheet('paySheet');
+  S.subtotalPaid=subtotal();
+  add(pill('🔒','Procesando pago con '+CONFIG.pay.gateway+'…','stat'));
+  setTimeout(function(){
+    add(pill('✅','Pago aprobado · '+money(total())+' · '+S.order,'ok'));
+    setStep('5','Tiempos estimados','Cálculo de preparación');
+    if(S.mode==='domicilio') domicilioTrack(); else pickupListo();
+  },1500);
+}
+
+/* ---------- MÓDULO 2: TIEMPOS + entrega ---------- */
+function pickupListo(){
+  var eta=CONFIG.etaPickup;
+  bot([{html:'¡Recibido! La cocina ya está en tu pedido 👨‍🍳'}],function(){
+    add(pill('⏱️','Tiempo estimado de preparación: '+eta[0]+'–'+eta[1]+' min','eta'));
+    bot([{html:'Te aviso aquí mismo cuando esté listo para retirar.'}],function(){
+      add(pill('✅','¡Tu pedido está listo para retirar! 🛍️','ok'));
+      var code=S.order.slice(-4);
+      add(el('<div class="msg in"><div class="card ret">'+
+        '<div class="ret-h">🛍️ Código de retiro</div>'+
+        fakeQR('ret-qr')+
+        '<div class="ret-code">'+code+'</div>'+
+        '<div class="ret-note">Muéstralo en '+S.local.name+'.<br>Pedido ya pagado — solo retira.</div>'+
+      '</div></div>'));
+      setTimeout(postVentaPedido,900);
+    },1700);
+  });
+}
+function domicilioTrack(){
+  var eta=CONFIG.etaDomicilio;
+  bot([{html:'¡Recibido! Preparando y asignando repartidor 🛵'}],function(){
+    add(pill('⏱️','Tiempo estimado de entrega: '+eta[0]+'–'+eta[1]+' min','eta'));
+    var card=add(el('<div class="msg in"><div class="card">'+
+      '<div class="courier">'+
+        '<div class="cour-av">🛵</div>'+
+        '<div class="cour-info"><b>Repartidor en camino</b><span id="courState">Recogiendo en '+(S.local?S.local.name:CONFIG.brand)+'…</span></div>'+
+        '<div class="cour-eta"><b id="courEta">'+eta[1]+"'"+'</b><span>min</span></div>'+
+      '</div>'+
+      '<div class="mapmini"><div class="road"></div><div class="home">🏠</div><div class="rider" id="rider">🛵</div>'+
+        '<div class="mlabel" id="mlabel">En ruta a '+CONFIG.addr.label+'</div></div>'+
+    '</div></div>'));
+    var rider=document.getElementById('rider');
+    setTimeout(function(){rider.style.left='62%';rider.style.top='40%';document.getElementById('courEta').textContent="8'";document.getElementById('courState').textContent='En tu zona…';},900);
+    setTimeout(function(){rider.style.left='80%';rider.style.top='32%';document.getElementById('courEta').textContent="1'";document.getElementById('mlabel').textContent='Llegando 🎉';},2800);
+    setTimeout(function(){
+      add(pill('✅','¡Pedido entregado! Buen provecho '+CONFIG.emoji,'ok'));
+      add(el('<div class="msg in"><div class="card"><div class="kv"><span class="l">📸 Prueba de entrega</span><span class="v">Recibido en '+CONFIG.addr.label+'</span></div></div></div>'));
+      setTimeout(postVentaPedido,800);
+    },4700);
+  });
+}
+
+/* ---------- MÓDULO 5: POST VENTA ---------- */
+function postVentaPedido(){
+  setStep('6','Post venta','Reseña + fidelización');
+  bot([{html:'¿Cómo estuvo todo? Tu opinión nos ayuda un montón 🙏'}],function(){
+    options([
+      {l:'⭐⭐⭐⭐⭐ Excelente', say:'⭐⭐⭐⭐⭐', fn:function(){review(5);}},
+      {l:'⭐⭐⭐⭐ Muy bueno', say:'⭐⭐⭐⭐', fn:function(){review(4);}},
+    ]);
+  });
+}
+function review(stars){
+  S.reviewed=true;
+  bot([{html:'¡Gracias por tus '+stars+' estrellas! 🌟 Sumaste puntos a tu '+CONFIG.loyalty.name+'.'}],function(){
+    var earned=Math.round(S.subtotalPaid||subtotal());
+    var totalPts=CONFIG.loyalty.basePts+earned;
+    var lv=CONFIG.loyalty.levels[0]; CONFIG.loyalty.levels.forEach(function(l){if(totalPts>=l.min)lv=l;});
+    var next=null; for(var i=0;i<CONFIG.loyalty.levels.length;i++){if(CONFIG.loyalty.levels[i].min>totalPts){next=CONFIG.loyalty.levels[i];break;}}
+    var pct=next? Math.min(100,Math.round(totalPts/next.min*100)) : 100;
+    var saldo=(totalPts*CONFIG.loyalty.saldoRate).toFixed(2);
+    var card=add(el('<div class="msg in"><div class="card">'+
+      '<div class="pts-top">🎁 '+CONFIG.loyalty.name+'</div>'+
+      '<div class="pts-num">'+totalPts+' pts</div>'+
+      '<div class="pts-lvl">'+lv.n+(next?' · faltan '+(next.min-totalPts)+' para '+next.n:' · nivel máximo')+'</div>'+
+      '<div class="pts-bar"><div class="pts-fill" id="ptsFill"></div></div>'+
+      '<div class="pts-note">Ganaste <b>+'+earned+' pts</b> con este pedido.</div>'+
+      '<span class="pts-saldo">≈ $'+saldo+' en saldo acumulado</span>'+
+    '</div></div>'));
+    setTimeout(function(){var f=document.getElementById('ptsFill');if(f)f.style.width=pct+'%';},120);
+    bot([{html:'Y porque vuelves: '+CONFIG.reactivation}],function(){
+      closingButtons();
+    },1100);
+  });
+}
+
+/* ---------- CIERRE / VISTA NEGOCIO ---------- */
+function closingButtons(){
+  setStep('✓','Flujo completo','Todo ocurrió dentro de WhatsApp');
+  options([
+    {l:'🏪 Ver lo que ganó '+CONFIG.brand, fn:function(){openSheet('owner');paintOwner();}},
+    {l:'↻ Reiniciar demo', fn:function(){location.reload();}},
+  ]);
+}
+function paintOwner(){
+  var sub=S.subtotalPaid||subtotal();
+  var tot=S.mode==='domicilio'?(sub+CONFIG.envio):sub;
+  var rows=[];
+  rows.push(['Canal de venta','WhatsApp (100%)','good']);
+  rows.push(['Tipo','{C}'.replace('{C}',S.channel||'Pedido'),'']);
+  if(S.local) rows.push(['Local',S.local.name,'']);
+  if(S.mode==='reserva'){
+    rows.push(['Reserva',S.resv.dia+' · '+S.resv.hora+' · '+S.resv.pax+' pax','']);
+    rows.push(['Costo de adquisición','$0 · canal propio','good']);
+  }else{
+    rows.push(['Ticket', money(tot),'']);
+    rows.push(['Comisión apps terceros','$0','good']);
+    rows.push(['Pago','Aprobado in-chat · '+CONFIG.pay.gateway,'']);
+  }
+  rows.push(['Cliente registrado','Sí · para recompra','good']);
+  rows.push(['Reseña', S.reviewed?'⭐ sumada':'—', S.reviewed?'good':'']);
+  document.getElementById('ownerData').innerHTML=rows.map(function(r){
+    return '<div class="od"><span class="l">'+r[0]+'</span><span class="v '+(r[2]||'')+'">'+r[1]+'</span></div>';
+  }).join('');
+  document.getElementById('ownerPunch').innerHTML='💡 '+CONFIG.owner.punch;
+}
+
+/* ---------- sheets util ---------- */
+function openSheet(id){document.getElementById(id).classList.add('up');}
+function closeSheet(id){document.getElementById(id).classList.remove('up');}
+
+/* ---------- ctx toggle + reset ---------- */
+document.getElementById('ctxBar').onclick=function(){document.getElementById('ctx').classList.toggle('open');document.getElementById('ctxTog').textContent=document.getElementById('ctx').classList.contains('open')?'▴':'▾';};
+document.getElementById('resetTop').onclick=function(){location.reload();};
+document.getElementById('resetBtn').onclick=function(){location.reload();};
+document.getElementById('startBtn').onclick=startChat;
+
+paintSplash();
+})();
+</script>
+</body>
+</html>

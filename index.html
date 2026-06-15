@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#241B16">
+<title>Grupo Julio Chang · Plataforma conversacional — Demostraciones</title>
+<!-- Hub de los 3 sub-demos. WDB / 593IA sobre Jelou. Mantén los 4 archivos en la misma carpeta. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#241B16;--bg2:#3A2A20;--deep:#160F0B;--gold:#E8A33D;--cream:#F6EFE6}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:"Plus Jakarta Sans",sans-serif;background:#0b0805;min-height:100vh;min-height:100dvh}
+  .app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;
+    background:radial-gradient(130% 75% at 50% -6%,#4A3528 0%,var(--bg) 44%,var(--deep) 100%);
+    color:var(--cream);display:flex;flex-direction:column;box-shadow:0 0 50px rgba(0,0,0,.45);
+    padding:calc(env(safe-area-inset-top) + 28px) clamp(18px,5vw,26px) calc(env(safe-area-inset-bottom) + 22px)}
+  .partner{text-align:center;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:rgba(246,239,230,.55);margin-bottom:22px}
+  .partner b{color:var(--gold)}
+  .esc-fb{width:78px;height:78px;border-radius:22px;margin:0 auto;background:linear-gradient(135deg,var(--gold),#C9852A);
+    color:var(--deep);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:24px;
+    letter-spacing:.02em;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+  .brand{text-align:center;font-weight:800;font-size:clamp(22px,6vw,28px);line-height:1.12;color:#fff;margin-top:14px}
+  .kicker{text-align:center;font-size:clamp(11px,3.2vw,13px);letter-spacing:.06em;color:var(--gold);font-weight:700;margin-top:6px;text-transform:uppercase}
+  .intro{text-align:center;font-size:clamp(12.5px,3.4vw,14px);color:rgba(246,239,230,.82);margin:14px auto 22px;line-height:1.5;max-width:390px}
+  .cards{display:flex;flex-direction:column;gap:13px;flex:1}
+  .demo{display:flex;align-items:center;gap:14px;text-decoration:none;background:rgba(255,255,255,.06);
+    border:1px solid rgba(246,239,230,.14);border-radius:16px;padding:15px 16px;transition:transform .12s,background .2s}
+  .demo:active{transform:scale(.985)} .demo:hover{background:rgba(255,255,255,.11)}
+  .num{flex:0 0 auto;width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+    font-family:"Plus Jakarta Sans";font-weight:800;font-size:20px;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+  .demo .tx{flex:1;min-width:0}
+  .demo .tt{font-size:clamp(15px,4vw,17px);font-weight:700;color:#fff;display:flex;align-items:center;gap:8px}
+  .demo .tt .em{font-size:18px}
+  .demo .dd{font-size:clamp(11px,3vw,12.5px);color:rgba(246,239,230,.72);margin-top:3px;line-height:1.4}
+  .demo .go{flex:0 0 auto;color:var(--gold);font-size:22px;font-weight:700;opacity:.9}
+  .mods{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .mod{font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;background:rgba(232,163,61,.14);
+    border:1px solid rgba(232,163,61,.35);color:#f0c485;border-radius:7px;padding:3px 7px;font-weight:700}
+  .foot{text-align:center;font-size:11px;color:rgba(246,239,230,.5);margin-top:22px;line-height:1.6}
+  .foot b{color:rgba(246,239,230,.8)}
+  .note{margin-top:14px;background:rgba(232,163,61,.1);border:1px solid rgba(232,163,61,.34);border-radius:12px;
+    padding:10px 13px;font-size:11.5px;color:rgba(246,239,230,.85);line-height:1.45;text-align:center}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="partner">WDB &nbsp;·&nbsp; <b>593IA</b> Platform</div>
+  <div class="esc-fb">GJC</div>
+  <div class="brand">Grupo Julio Chang</div>
+  <div class="kicker">Tres marcas · una plataforma</div>
+  <div class="intro">La misma plataforma conversacional corriendo las tres marcas desde una sola cuenta de WhatsApp. Toca cada una para verla en vivo.</div>
+
+  <div class="cards">
+    <a class="demo" href="rukito.html">
+      <div class="num" style="background:linear-gradient(135deg,#E8552D,#B23416)">1</div>
+      <div class="tx">
+        <div class="tt"><span class="em">🔥</span> Rukito</div>
+        <div class="dd">Parrilla y comida ecuatoriana. Reserva de mesa, pickup y domicilio en el chat.</div>
+        <div class="mods"><span class="mod">Reservas</span><span class="mod">Tiempos</span><span class="mod">Pickup</span><span class="mod">Domicilio</span><span class="mod">Post venta</span></div>
+      </div>
+      <div class="go">›</div>
+    </a>
+    <a class="demo" href="prego.html">
+      <div class="num" style="background:linear-gradient(135deg,#1E66C8,#003C8C)">2</div>
+      <div class="tx">
+        <div class="tt"><span class="em">🥪</span> Prego</div>
+        <div class="dd">Sánduches italianos y pastas. El mismo flujo completo, con su catálogo.</div>
+        <div class="mods"><span class="mod">Reservas</span><span class="mod">Tiempos</span><span class="mod">Pickup</span><span class="mod">Domicilio</span><span class="mod">Post venta</span></div>
+      </div>
+      <div class="go">›</div>
+    </a>
+    <a class="demo" href="fiby.html">
+      <div class="num" style="background:linear-gradient(135deg,#A6C72A,#5E7E0C)">3</div>
+      <div class="tx">
+        <div class="tt"><span class="em">🌭</span> Fiby Dog</div>
+        <div class="dd">Hot dogs y salchipapas. Pickup y domicilio rápidos, fidelización incluida.</div>
+        <div class="mods"><span class="mod">Reservas</span><span class="mod">Tiempos</span><span class="mod">Pickup</span><span class="mod">Domicilio</span><span class="mod">Post venta</span></div>
+      </div>
+      <div class="go">›</div>
+    </a>
+  </div>
+
+  <div class="note">Una inversión, tres negocios. Pagos (Datafast / DeUna) simulados · platos y valores referenciales.</div>
+  <div class="foot">Demo construido por <b>WDB / 593IA</b><br>Tecnología base: Jelou</div>
+</div>
+</body>
+</html>
